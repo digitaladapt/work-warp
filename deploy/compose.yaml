@@ -145,3 +145,15 @@ services:
       driver: syslog
       options:
         tag: lyra-broker
+
+  # Pull-enforcer for the release command image (ww-base). Compose only
+  # pulls images a service references, and the broker pins WW_IMAGE to
+  # the integration tag, so the release tag would otherwise never land
+  # on this host. ww-base deliberately has no default command — a bare
+  # `docker run <image>` must fail loudly — so supply one: boot, exit 0,
+  # and stay stopped. `restart: "no"` is quoted: bare `no` is YAML false.
+  latest-base-pull:
+    image: digitaladapt/work-warp:latest-base
+    command: ["true"]
+    restart: "no"
+    network_mode: none
