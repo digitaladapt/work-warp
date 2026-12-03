@@ -128,6 +128,79 @@ final class McpApiTest extends WebTestCase
         self::assertContains('createContainer', $docker->calledMethods(), 'the tool reached the real runner');
     }
 
+    /**
+     * A stringified argv vector is the shape some clients actually emit:
+     * `{"cmd": "[\"echo\",\"hello\"]"}`. The schema still advertises an array,
+     * but the request listener decodes this one form before validation. The
+     * container payload is the assertion that matters: the value must have
+     * become two arguments, not one string handed to a shell.
+     */
+    #[DataProvider('commandTools')]
+    public function test_a_json_encoded_cmd_is_decoded_as_the_argument_vector(string $tool): void
+    {
+        $client = self::createClient();
+        $docker = $this->docker();
+        $docker->createVolume('ww-ws-demo', $this->workspaceLabels('demo'));
+        $docker->runToCompletion(0);
+        $docker->scriptNextLogs(new \App\Docker\LogOutput("hello\n", ''));
+
+        $sessionId = $this->initialize($client);
+        $docker->resetCalls();
+
+        $this->call($client, $sessionId, 'tools/call', [
+            'name' => $tool,
+            'arguments' => ['session' => 'demo', 'cmd' => '["echo","hello"]'],
+        ], 'call');
+
+        $decoded = $this->toolResult($client);
+
+        self::assertSame(0, $decoded['exit_code']);
+        self::assertSame("hello\n", $decoded['stdout']);
+
+        $payloads = array_map(
+            static fn (array $call): mixed => $call['args']['payload']['Cmd'] ?? null,
+            array_values(array_filter(
+                $docker->calls(),
+                static fn (array $call): bool => 'createContainer' === $call['method'],
+            )),
+        );
+
+        self::assertSame([['echo', 'hello']], $payloads, 'the JSON string became an argv vector, not one shell string');
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function commandTools(): iterable
+    {
+        yield 'quick_command' => ['quick_command'];
+        yield 'run_command' => ['run_command'];
+    }
+
+    /**
+     * ...and the shim is not a shell-string form. `"echo hello"` is left for
+     * schema validation to refuse, so no command line is ever re-parsed.
+     */
+    public function test_a_plain_cmd_string_is_still_refused(): void
+    {
+        $client = self::createClient();
+        $docker = $this->docker();
+        $docker->createVolume('ww-ws-demo', $this->workspaceLabels('demo'));
+
+        $sessionId = $this->initialize($client);
+        $docker->resetCalls();
+
+        $this->call($client, $sessionId, 'tools/call', [
+            'name' => 'quick_command',
+            'arguments' => ['session' => 'demo', 'cmd' => 'echo hello'],
+        ], 'call');
+
+        $body = $this->jsonRpc($client);
+
+        self::assertArrayHasKey('error', $body, 'a bare shell string must fail schema validation: '.json_encode($body));
+        self::assertSame([], $docker->calledMethods(), 'nothing may reach Docker from an invalid shape');
+    }
+
     public function test_a_refusal_keeps_the_brokers_own_words(): void
     {
         $client = self::createClient();

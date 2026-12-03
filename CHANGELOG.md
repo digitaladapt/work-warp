@@ -20,6 +20,24 @@ versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **A model that stringifies `cmd` no longer gets a schema refusal.** Some MCP
+  clients emit `{"cmd": "[\"ls\"]"}` — the argv vector JSON-encoded as a
+  string — instead of `{"cmd": ["ls"]}`. The SDK validates arguments against
+  the tool schema before dispatch, so that request never reached
+  `run_command`/`quick_command` and the model saw a protocol error rather than
+  a command result. An MCP `RequestEvent` listener now decodes exactly that
+  form, before validation, for those two tools (the event is the SDK's
+  documented pre-handler hook).
+
+  **The schema still advertises an array and the HTTP surface still requires
+  one.** The listener accepts only a string that JSON-decodes to a list;
+  `"ls -la"`, malformed JSON, a JSON object or a scalar fall through to the
+  existing validation. Nothing is handed to a shell, and the published
+  contract keeps the property that makes `cmd` argument-safe
+  (DOCKER-ACCESS.md §5a). The tests assert the container payload is
+  `["echo","hello"]` — two arguments, not one string — and that a
+  plain `"echo hello"` is still refused with nothing reaching Docker.
+
 - **Three MCP tools threw on every call, and a fourth was quietly doing the
   wrong thing.** `get_session`, `ps` and `delete_session` could not be called at
   all: each ended in ``Missing required argument `name` `` before its handler was
