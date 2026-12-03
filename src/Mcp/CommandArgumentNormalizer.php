@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Mcp;
 
+use JsonException;
 use Mcp\Event\RequestEvent as McpRequestEvent;
 use Mcp\Schema\Request\CallToolRequest;
 use Override;
@@ -70,7 +71,7 @@ final class CommandArgumentNormalizer implements EventSubscriberInterface
 
         try {
             $decoded = json_decode($cmd, false, 512, \JSON_THROW_ON_ERROR);
-        } catch (\JsonException) {
+        } catch (JsonException) {
             return;
         }
 
