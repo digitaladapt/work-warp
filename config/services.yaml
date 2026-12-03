@@ -285,6 +285,17 @@ services:
     App\Mcp\McpPackageCatalogue: ~
     App\Mcp\McpResourceRegistrar: ~
 
+    # The MCP-side compatibility shim. It listens on the SDK's RequestEvent,
+    # which is dispatched before CallToolHandler validates arguments, and turns
+    # a JSON-encoded `cmd` string into the argv array the schema requires. It
+    # is a listener rather than a relaxed schema so the schema and the HTTP
+    # surface keep saying `cmd` is an array. Tagged explicitly because
+    # src/Mcp/ is excluded from auto-registration; autoconfigure is off so
+    # the EventSubscriberInterface rule cannot add the tag a second time.
+    App\Mcp\CommandArgumentNormalizer:
+        tags: ['kernel.event_subscriber']
+        autoconfigure: false
+
     # Public for the same reason the tools are: `ww://pkg`'s handler is
     # `[PackageManifest::class, 'read']`, resolved through the PSR-11 container.
     # Private, the SDK falls back to `new PackageManifest()` — which needs two

@@ -312,9 +312,9 @@ final class McpPackageCatalogue
                 'type' => 'array',
                 'items' => ['type' => 'string', 'minLength' => 1],
                 'minItems' => 1,
-                'description' => 'The command as an argument vector, e.g. ["npm","test"]. Never a shell '
-                    .'string: for shell syntax pass ["sh","-c","…"] explicitly. Arguments are never '
-                    .'re-parsed.',
+                'description' => 'The command as an argument vector, e.g. ["npm","test"] — a JSON array, '
+                    .'not a string containing one. Never a shell string: for shell syntax pass '
+                    .'["sh","-c","…"] explicitly. Arguments are never re-parsed.',
             ],
             'workdir' => [
                 'type' => 'string',
