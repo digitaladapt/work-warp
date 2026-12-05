@@ -145,8 +145,15 @@ if docker run --rm "$IMAGE" bash -euc '
 
     for t in bash git curl wget openssl jq less file rsync unzip zip zstd xz bzip2 tar gzip \
              make patch diff python3 sqlite3 ip dig ping ps stat sed awk grep find bc xxd \
-             nc traceroute lsof pkill pstree; do
+             nc traceroute lsof pkill pstree php composer; do
         command -v "$t" >/dev/null || { echo "missing tool: $t"; exit 1; }
+    done
+
+    # The PHP toolset a session actually needs: the CLI answers, and the
+    # extensions the sibling repos composer.json files require are present.
+    php -r "exit(0);" || { echo "php failed to run"; exit 1; }
+    for e in ctype iconv mbstring intl dom filter json libxml xmlwriter pdo curl zip sqlite3; do
+        php -m | grep -qi "^$e$" || { echo "missing php extension: $e"; exit 1; }
     done
 
     # The full standard library, not python3-minimal: the pieces a script
