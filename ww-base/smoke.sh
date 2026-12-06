@@ -149,9 +149,11 @@ if docker run --rm "$IMAGE" bash -euc '
         command -v "$t" >/dev/null || { echo "missing tool: $t"; exit 1; }
     done
 
-    # The PHP toolset a session actually needs: the CLI answers, and the
-    # extensions the sibling repos composer.json files require are present.
-    php -r "exit(0);" || { echo "php failed to run"; exit 1; }
+    # The PHP toolset a session actually needs: the CLI is 8.5, because the
+    # sibling repos pin ^8.5 in their platform checks - an 8.x regression here
+    # would pass composer install and fail every vendor binary. The extension
+    # list below is the union of the ext-* requirements across those repos.
+    php -r "exit(PHP_MAJOR_VERSION === 8 && PHP_MINOR_VERSION === 5 ? 0 : 1);" || { echo "php is not 8.5"; exit 1; }
     for e in ctype iconv mbstring intl dom filter json libxml xmlwriter pdo curl zip sqlite3; do
         php -m | grep -qi "^$e$" || { echo "missing php extension: $e"; exit 1; }
     done
