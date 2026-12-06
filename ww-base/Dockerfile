@@ -85,8 +85,8 @@ ENV LANG=C.UTF-8
 #                                       pip, and the error it prints names a
 #                                       tool this image would otherwise be
 #                                       missing
-#   php8.4-cli php8.4-mbstring php8.4-intl php8.4-xml php8.4-sqlite3
-#       php8.4-curl php8.4-zip            a second scripting language — the one
+#   php8.5-cli php8.5-mbstring php8.5-intl php8.5-xml php8.5-sqlite3
+#       php8.5-curl php8.5-zip            a second scripting language — the one
 #                                       the sibling projects are written in.
 #                                       The extension set is the union of the
 #                                       ext-* platform requirements across the
@@ -118,7 +118,19 @@ ENV LANG=C.UTF-8
 # to move with trixie's security updates, and a pin nobody bumps carries a
 # known vulnerability for the rest of its life.
 # hadolint ignore=DL3008
-RUN apt-get update \
+#
+# PHP 8.5 comes from the Sury repository (packages.sury.org, the long-
+# running Debian PHP packaging project): trixie itself ships 8.4, and every
+# PHP repo in the workspace pins "php: ^8.5" with config.platform 8.5.0, so a
+# 8.4 CLI passes `composer install` but fails every platform check. The key is
+# fetched over TLS at build time and bound with signed-by; the php8.5-* package
+# names are verified against the repo's trixie main listing.
+RUN set -eux; \
+    keyring=/usr/share/keyrings/sury-php.gpg; \
+    curl -fsSL https://packages.sury.org/php/apt.gpg -o "$keyring"; \
+    echo "deb [signed-by=$keyring] https://packages.sury.org/php/ trixie main" \
+        > /etc/apt/sources.list.d/sury-php.list; \
+    apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
         ca-certificates \
         curl \
@@ -142,13 +154,13 @@ RUN apt-get update \
         diffutils \
         python3 \
         python3-venv \
-        php8.4-cli \
-        php8.4-mbstring \
-        php8.4-intl \
-        php8.4-xml \
-        php8.4-sqlite3 \
-        php8.4-curl \
-        php8.4-zip \
+        php8.5-cli \
+        php8.5-mbstring \
+        php8.5-intl \
+        php8.5-xml \
+        php8.5-sqlite3 \
+        php8.5-curl \
+        php8.5-zip \
         sqlite3 \
         iproute2 \
         bind9-dnsutils \
