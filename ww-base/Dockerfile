@@ -95,7 +95,7 @@ ENV LANG=C.UTF-8
 #                                       iconv, mbstring, intl, dom, filter,
 #                                       json, libxml, xmlwriter, pdo, curl,
 #                                       zip. Composer comes from the official
-#                                       phar, pinned and signature-checked —
+#                                       phar, pinned and checksum-verified —
 #                                       Debian's composer package drags in a
 #                                       meta-stack and an unpinned bootstrap is
 #                                       a supply-chain hole.

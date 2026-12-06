@@ -52,7 +52,7 @@ Python 3 with the full standard library and `venv` — not `python3-minimal`,
 which lacks `http`, `sqlite3` and `ctypes` and cannot even make a venv —
 PHP 8.4 CLI with the extensions the workspace's PHP repos require
 (ctype, iconv, mbstring, intl, dom, filter, json, libxml, xmlwriter, pdo,
-curl, zip, sqlite3) and Composer (pinned, signature-verified),
+curl, zip, sqlite3) and Composer (pinned, checksum-verified),
 iproute2, dig, ping, netcat-openbsd, traceroute, procps, lsof, psmisc,
 sqlite3, bc, xxd.
 
