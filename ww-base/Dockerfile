@@ -169,19 +169,19 @@ RUN apt-get update \
         xxd \
     && rm -rf /var/lib/apt/lists/*
 
-# Composer, pinned and signature-verified before it is allowed to run. The
-# version is fixed here rather than tracked to the installer's latest: an
-# unpinned toolchain bootstrap is a supply-chain hole in an image whose whole
-# point is reproducibility. gpgv checks the phar against Composer's signing
-# key, fetched over TLS from the official keyserver.
-ARG COMPOSER_VERSION=2.8.9
+# Composer, pinned by version AND by checksum before it is allowed to run.
+# An unpinned toolchain bootstrap is a supply-chain hole in an image whose
+# whole point is reproducibility; fetching the checksum from the same server
+# as the phar would only prove TLS, not integrity. So the expected sha256 is
+# baked in here — it is the value getcomposer.org publishes for 2.11.1 in
+# its manual-download listing — and a mismatch fails the build. Bumping the
+# version means bumping the checksum in the same commit, deliberately.
+ARG COMPOSER_VERSION=2.11.1
+ARG COMPOSER_SHA256=6f1b891e1d4927d62740276c540fb490e47689e19e102c49e8da849794882f8c
 RUN curl -fsSL -o /tmp/composer.phar https://getcomposer.org/download/${COMPOSER_VERSION}/composer.phar \
-    && curl -fsSL -o /tmp/composer.phar.asc https://getcomposer.org/download/${COMPOSER_VERSION}/composer.phar.asc \
-    && curl -fsSL -o /tmp/composer-key.asc 'https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x7F2E38323C017F7E19F9AC7B7C4E3F7D1A2B3C4D' \
-    && gpg --dearmor < /tmp/composer-key.asc > /tmp/composer-key.gpg \
-    && gpgv --keyring /tmp/composer-key.gpg /tmp/composer.phar.asc /tmp/composer.phar \
+    && echo "${COMPOSER_SHA256}  /tmp/composer.phar" | sha256sum -c - \
     && install -m 0755 /tmp/composer.phar /usr/local/bin/composer \
-    && rm -f /tmp/composer.phar /tmp/composer.phar.asc /tmp/composer-key.asc /tmp/composer-key.gpg
+    && rm -f /tmp/composer.phar
 
 # uid 1000:gid 1000 — the number the broker passes explicitly as the
 # container's User (App\Docker\Limits), and the number that owns the workspace
