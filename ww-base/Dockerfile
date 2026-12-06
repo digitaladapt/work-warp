@@ -85,6 +85,20 @@ ENV LANG=C.UTF-8
 #                                       pip, and the error it prints names a
 #                                       tool this image would otherwise be
 #                                       missing
+#   php8.4-cli php8.4-mbstring php8.4-intl php8.4-xml php8.4-sqlite3
+#       php8.4-curl php8.4-zip            a second scripting language — the one
+#                                       the sibling projects are written in.
+#                                       The extension set is the union of the
+#                                       ext-* platform requirements across the
+#                                       workspace's PHP repos (verified from
+#                                       their composer.json files): ctype,
+#                                       iconv, mbstring, intl, dom, filter,
+#                                       json, libxml, xmlwriter, pdo, curl,
+#                                       zip. Composer comes from the official
+#                                       phar, pinned and checksum-verified —
+#                                       Debian's composer package drags in a
+#                                       meta-stack and an unpinned bootstrap is
+#                                       a supply-chain hole.
 #   iproute2 bind9-dnsutils iputils-ping  network diagnosis for the session
 #       netcat-openbsd traceroute       network, when a command is allowed on
 #                                       it — ping and dig say a host answers;
@@ -128,6 +142,13 @@ RUN apt-get update \
         diffutils \
         python3 \
         python3-venv \
+        php8.4-cli \
+        php8.4-mbstring \
+        php8.4-intl \
+        php8.4-xml \
+        php8.4-sqlite3 \
+        php8.4-curl \
+        php8.4-zip \
         sqlite3 \
         iproute2 \
         bind9-dnsutils \
@@ -147,6 +168,20 @@ RUN apt-get update \
         bc \
         xxd \
     && rm -rf /var/lib/apt/lists/*
+
+# Composer, pinned by version AND by checksum before it is allowed to run.
+# An unpinned toolchain bootstrap is a supply-chain hole in an image whose
+# whole point is reproducibility; fetching the checksum from the same server
+# as the phar would only prove TLS, not integrity. So the expected sha256 is
+# baked in here — it is the value getcomposer.org publishes for 2.11.1 in
+# its manual-download listing — and a mismatch fails the build. Bumping the
+# version means bumping the checksum in the same commit, deliberately.
+ARG COMPOSER_VERSION=2.11.1
+ARG COMPOSER_SHA256=6f1b891e1d4927d62740276c540fb490e47689e19e102c49e8da849794882f8c
+RUN curl -fsSL -o /tmp/composer.phar https://getcomposer.org/download/${COMPOSER_VERSION}/composer.phar \
+    && echo "${COMPOSER_SHA256}  /tmp/composer.phar" | sha256sum -c - \
+    && install -m 0755 /tmp/composer.phar /usr/local/bin/composer \
+    && rm -f /tmp/composer.phar
 
 # uid 1000:gid 1000 — the number the broker passes explicitly as the
 # container's User (App\Docker\Limits), and the number that owns the workspace

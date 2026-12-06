@@ -50,14 +50,17 @@ curl, wget and ca-certificates, openssl, jq, less, file, rsync, the archive
 family (tar, gzip, bzip2, xz, zstd, zip, unzip), make, patch, diffutils,
 Python 3 with the full standard library and `venv` — not `python3-minimal`,
 which lacks `http`, `sqlite3` and `ctypes` and cannot even make a venv —
+PHP 8.4 CLI with the extensions the workspace's PHP repos require
+(ctype, iconv, mbstring, intl, dom, filter, json, libxml, xmlwriter, pdo,
+curl, zip, sqlite3) and Composer (pinned, checksum-verified),
 iproute2, dig, ping, netcat-openbsd, traceroute, procps, lsof, psmisc,
 sqlite3, bc, xxd.
 
 Deliberately not inside: `sudo` (capabilities are dropped to `ALL` and
 `no-new-privileges` is set — there is nothing to gain), an editor (the capture
 channel is not a terminal: `git commit -m` and `sed -i` are the forms that
-work), a compiler toolchain, any language runtime beyond Python, and no daemon
-credential or Docker socket path of any kind.
+work), a compiler toolchain, any language runtime beyond Python and PHP, and
+no daemon credential or Docker socket path of any kind.
 
 A session that needs something else derives a private tag it is free to abuse;
 the shared base stays clean (PLAN.md §6.1 — the designed safety valve).
