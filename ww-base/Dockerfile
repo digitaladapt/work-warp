@@ -125,6 +125,18 @@ ENV LANG=C.UTF-8
 # 8.4 CLI passes `composer install` but fails every platform check. The key is
 # fetched over TLS at build time and bound with signed-by; the php8.5-* package
 # names are verified against the repo's trixie main listing.
+# Bootstrap first: debian:trixie-slim ships neither curl nor ca-certificates,
+# so the key fetch below cannot use tools this image does not have yet. A
+# minimal pre-step installs only what is needed to reach the Sury repository
+# over TLS; the main block then installs the full toolset with the repo
+# already enabled.
+RUN set -eux; \
+    apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        ca-certificates \
+        curl \
+    && rm -rf /var/lib/apt/lists/*
+
 RUN set -eux; \
     keyring=/usr/share/keyrings/sury-php.gpg; \
     curl -fsSL https://packages.sury.org/php/apt.gpg -o "$keyring"; \
